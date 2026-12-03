@@ -21,7 +21,7 @@ class WriteAuthorizationFilterTest {
     private HttpServer server;
     private WriteAuthorizationFilter filter;
     private final AtomicInteger status = new AtomicInteger(200);
-    private final AtomicReference<String> body = new AtomicReference<>("{\"userId\":\"alice\",\"role\":\"room_member\"}");
+    private final AtomicReference<String> body = new AtomicReference<>("{\"userId\":\"alice\",\"role\":\"room_member\",\"registrationDate\":123}");
 
     @BeforeEach
     void start() throws Exception {
@@ -67,7 +67,7 @@ class WriteAuthorizationFilterTest {
         MockFilterChain chain = new MockFilterChain();
         filter.doFilter(request, new MockHttpServletResponse(), chain);
         assertNotNull(chain.getRequest());
-        assertEquals(new AuthenticatedUser("alice", "room_member"), request.getAttribute("registryUser"));
+        assertEquals(new AuthenticatedUser("alice", "room_member", 123L), request.getAttribute("registryUser"));
     }
 
     @Test

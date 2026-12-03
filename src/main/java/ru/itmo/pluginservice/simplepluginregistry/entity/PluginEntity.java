@@ -22,26 +22,35 @@ public class PluginEntity {
     @Column(name = "owner_id")
     private String ownerId;
 
+    @Column(name = "owner_registration_date")
+    private Long ownerRegistrationDate;
+
     protected PluginEntity() {
     }
 
     public PluginEntity(String id, String name, String description) {
-        this(id, name, description, null);
+        this(id, name, description, null, null);
     }
 
-    public PluginEntity(String id, String name, String description, String ownerId) {
+    public PluginEntity(String id, String name, String description, String ownerId, Long ownerRegistrationDate) {
         this.id = id;
         this.name = name;
         this.description = description;
         this.ownerId = ownerId;
+        this.ownerRegistrationDate = ownerRegistrationDate;
     }
 
     public String getOwnerId() {
         return ownerId;
     }
 
-    public void setOwnerId(String ownerId) {
+    public Long getOwnerRegistrationDate() {
+        return ownerRegistrationDate;
+    }
+
+    public void setOwner(String ownerId, long registrationDate) {
         this.ownerId = ownerId;
+        this.ownerRegistrationDate = registrationDate;
     }
 
     public String getId() {

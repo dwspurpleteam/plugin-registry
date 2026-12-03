@@ -67,12 +67,14 @@ public class WriteAuthorizationFilter extends OncePerRequestFilter {
                 JsonNode user = objectMapper.readTree(sessionResponse.body());
                 JsonNode userId = user.path("userId");
                 JsonNode role = user.path("role");
+                JsonNode registrationDate = user.path("registrationDate");
                 if (!userId.isString() || userId.asString().isBlank() || !role.isString()
+                        || !registrationDate.isIntegralNumber() || registrationDate.asLong() <= 0
                         || !Set.of("admin", "room_manager", "room_member").contains(role.asString())) {
                     response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
                     return;
                 }
-                request.setAttribute("registryUser", new AuthenticatedUser(userId.asString(), role.asString()));
+                request.setAttribute("registryUser", new AuthenticatedUser(userId.asString(), role.asString(), registrationDate.asLong()));
             } catch (RuntimeException exception) {
                 response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
                 return;

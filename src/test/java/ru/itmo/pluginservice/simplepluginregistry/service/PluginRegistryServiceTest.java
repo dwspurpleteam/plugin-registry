@@ -57,7 +57,7 @@ class PluginRegistryServiceTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private PluginRegistryService service;
-    private final AuthenticatedUser admin = new AuthenticatedUser("admin", "admin");
+    private final AuthenticatedUser admin = new AuthenticatedUser("admin", "admin", 123L);
 
     @BeforeEach
     void setUp() {
@@ -153,16 +153,19 @@ class PluginRegistryServiceTest {
 
     @Test
     void allowsOnlyAuthorOrAdminToPublish() throws Exception {
-        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", "Description", "alice");
+        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", "Description", "alice", 123L);
         CreatePluginVersionRequest request = createVersionRequest();
         when(pluginRepository.findByIdForUpdate("plugin-1")).thenReturn(Optional.of(plugin));
-        AuthenticatedUser stranger = new AuthenticatedUser("bob", "room_member");
+        AuthenticatedUser stranger = new AuthenticatedUser("bob", "room_member", 123L);
         assertThatThrownBy(() -> service.createVersion("plugin-1", request, stranger))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("403");
+        assertThatThrownBy(() -> service.createVersion("plugin-1", request,
+                new AuthenticatedUser("alice", "room_member", 456L)))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("403");
         verify(versionRepository, never()).save(any());
         when(manifestFactory.create(plugin, request)).thenReturn(request.manifest());
-        service.createVersion("plugin-1", request, new AuthenticatedUser("alice", "room_member"));
+        service.createVersion("plugin-1", request, new AuthenticatedUser("alice", "room_member", 123L));
         verify(versionRepository).save(any(PluginVersionEntity.class));
     }
 
@@ -171,7 +174,7 @@ class PluginRegistryServiceTest {
         PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", "Description");
         CreatePluginVersionRequest request = createVersionRequest();
         when(pluginRepository.findByIdForUpdate("plugin-1")).thenReturn(Optional.of(plugin));
-        assertThatThrownBy(() -> service.createVersion("plugin-1", request, new AuthenticatedUser("alice", "room_member")))
+        assertThatThrownBy(() -> service.createVersion("plugin-1", request, new AuthenticatedUser("alice", "room_member", 123L)))
                 .isInstanceOf(ResponseStatusException.class).hasMessageContaining("403");
         when(manifestFactory.create(plugin, request)).thenReturn(request.manifest());
         service.createVersion("plugin-1", request, admin);
@@ -181,10 +184,10 @@ class PluginRegistryServiceTest {
     @Test
     void onlyAdminCanAssignAnOwnerToLegacyPlugin() {
         PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", null);
-        assertThatThrownBy(() -> service.updateOwner("plugin-1", "alice", new AuthenticatedUser("bob", "room_member")))
+        assertThatThrownBy(() -> service.updateOwner("plugin-1", "alice", 123L, new AuthenticatedUser("bob", "room_member", 123L)))
                 .isInstanceOf(ResponseStatusException.class).hasMessageContaining("403");
         when(pluginRepository.findByIdForUpdate("plugin-1")).thenReturn(Optional.of(plugin));
-        service.updateOwner("plugin-1", "alice", admin);
+        service.updateOwner("plugin-1", "alice", 123L, admin);
         assertThat(plugin.getOwnerId()).isEqualTo("alice");
         verify(pluginRepository).save(plugin);
     }

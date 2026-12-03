@@ -89,8 +89,8 @@ public class PluginRegistryController {
         if (!user.isAdmin()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an administrator can assign plugin owners");
         }
-        userDirectory.requireUser(request.userId(), authorization);
-        registryService.updateOwner(pluginId, request.userId(), user);
+        long registrationDate = userDirectory.requireUser(request.userId(), authorization);
+        registryService.updateOwner(pluginId, request.userId(), registrationDate, user);
     }
 
     @PostMapping("/{pluginId}/versions")
