@@ -149,6 +149,16 @@ a {
   color: var(--accent);
 }
 
+.environment-badge {
+  padding: 7px 11px;
+  border: 1px solid #d8d3ff;
+  border-radius: 999px;
+  color: #5146ad;
+  background: #f2f0ff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .content {
   width: min(1180px, 100%);
   margin: 0 auto;
