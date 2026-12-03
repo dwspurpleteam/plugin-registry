@@ -80,6 +80,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     if (write && response.status === 401) {
       throw new ApiError("Войдите в meet, чтобы публиковать плагины", 401);
     }
+    if (write && response.status === 403) {
+      throw new ApiError("Публиковать версии может автор плагина или администратор", 403);
+    }
     let problem: ProblemDetail | undefined;
     try {
       problem = (await response.json()) as ProblemDetail;

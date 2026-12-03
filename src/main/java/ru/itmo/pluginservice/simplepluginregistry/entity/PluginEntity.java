@@ -19,13 +19,29 @@ public class PluginEntity {
     @Column(name = "description")
     private String description;
 
+    @Column(name = "owner_id")
+    private String ownerId;
+
     protected PluginEntity() {
     }
 
     public PluginEntity(String id, String name, String description) {
+        this(id, name, description, null);
+    }
+
+    public PluginEntity(String id, String name, String description, String ownerId) {
         this.id = id;
         this.name = name;
         this.description = description;
+        this.ownerId = ownerId;
+    }
+
+    public String getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(String ownerId) {
+        this.ownerId = ownerId;
     }
 
     public String getId() {

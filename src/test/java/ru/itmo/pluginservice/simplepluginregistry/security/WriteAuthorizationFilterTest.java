@@ -11,6 +11,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -20,6 +21,7 @@ class WriteAuthorizationFilterTest {
     private HttpServer server;
     private WriteAuthorizationFilter filter;
     private final AtomicInteger status = new AtomicInteger(200);
+    private final AtomicReference<String> body = new AtomicReference<>("{\"userId\":\"alice\",\"role\":\"room_member\"}");
 
     @BeforeEach
     void start() throws Exception {
@@ -27,7 +29,9 @@ class WriteAuthorizationFilterTest {
         server.createContext("/session", exchange -> {
             int code = "Bearer valid".equals(exchange.getRequestHeaders().getFirst("Authorization"))
                     ? status.get() : 401;
-            exchange.sendResponseHeaders(code, -1);
+            byte[] responseBody = code == 200 ? body.get().getBytes() : new byte[0];
+            exchange.sendResponseHeaders(code, responseBody.length == 0 ? -1 : responseBody.length);
+            if (responseBody.length > 0) exchange.getResponseBody().write(responseBody);
             exchange.close();
         });
         server.start();
@@ -63,6 +67,21 @@ class WriteAuthorizationFilterTest {
         MockFilterChain chain = new MockFilterChain();
         filter.doFilter(request, new MockHttpServletResponse(), chain);
         assertNotNull(chain.getRequest());
+        assertEquals(new AuthenticatedUser("alice", "room_member"), request.getAttribute("registryUser"));
+    }
+
+    @Test
+    void malformedIdentityDoesNotPermitWrites() throws Exception {
+        for (String invalid : new String[]{"not-json", "{}", "{\"userId\":\"alice\",\"role\":\"unknown\"}"}) {
+            body.set(invalid);
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/plugins");
+            request.addHeader("Authorization", "Bearer valid");
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            MockFilterChain chain = new MockFilterChain();
+            filter.doFilter(request, response, chain);
+            assertEquals(503, response.getStatus());
+            assertNull(chain.getRequest());
+        }
     }
 
     @Test
