@@ -25,7 +25,7 @@ public class WriteAuthorizationFilter extends OncePerRequestFilter {
     private final URI sessionUri;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public WriteAuthorizationFilter(@Value("${registry.auth-url:http://meet:6080/meet/internal-api/v1/users/me}") URI sessionUri) {
+    public WriteAuthorizationFilter(@Value("${registry.auth-url:http://meet:6080/meet/api/v1/rooms?maxItems=1}") URI sessionUri) {
         this.sessionUri = sessionUri;
     }
 
@@ -49,38 +49,46 @@ public class WriteAuthorizationFilter extends OncePerRequestFilter {
                 .header("Authorization", authorization)
                 .GET()
                 .build();
-        HttpResponse<String> sessionResponse;
         try {
-            sessionResponse = client.send(sessionRequest, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> session = client.send(sessionRequest, HttpResponse.BodyHandlers.ofString());
+            if (session.statusCode() != HttpServletResponse.SC_OK) {
+                reject(response, session.statusCode());
+                return;
+            }
+            HttpRequest profileRequest = HttpRequest.newBuilder(sessionUri.resolve("/meet/internal-api/v1/users/me"))
+                    .timeout(Duration.ofSeconds(3))
+                    .header("Authorization", authorization)
+                    .GET()
+                    .build();
+            HttpResponse<String> profile = client.send(profileRequest, HttpResponse.BodyHandlers.ofString());
+            if (profile.statusCode() != HttpServletResponse.SC_OK) {
+                reject(response, profile.statusCode());
+                return;
+            }
+            JsonNode user = objectMapper.readTree(profile.body());
+            JsonNode userId = user.path("userId");
+            JsonNode role = user.path("role");
+            JsonNode registrationDate = user.path("registrationDate");
+            if (!userId.isString() || userId.asString().isBlank() || !role.isString()
+                    || !registrationDate.isIntegralNumber() || registrationDate.asLong() <= 0
+                    || !Set.of("admin", "room_manager", "room_member").contains(role.asString())) {
+                response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                return;
+            }
+            request.setAttribute("registryUser", new AuthenticatedUser(userId.asString(), role.asString(), registrationDate.asLong()));
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             return;
-        } catch (IOException exception) {
+        } catch (IOException | RuntimeException exception) {
             response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             return;
         }
+        chain.doFilter(request, response);
+    }
 
-        int status = sessionResponse.statusCode();
-        if (status == HttpServletResponse.SC_OK) {
-            try {
-                JsonNode user = objectMapper.readTree(sessionResponse.body());
-                JsonNode userId = user.path("userId");
-                JsonNode role = user.path("role");
-                JsonNode registrationDate = user.path("registrationDate");
-                if (!userId.isString() || userId.asString().isBlank() || !role.isString()
-                        || !registrationDate.isIntegralNumber() || registrationDate.asLong() <= 0
-                        || !Set.of("admin", "room_manager", "room_member").contains(role.asString())) {
-                    response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
-                    return;
-                }
-                request.setAttribute("registryUser", new AuthenticatedUser(userId.asString(), role.asString(), registrationDate.asLong()));
-            } catch (RuntimeException exception) {
-                response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
-                return;
-            }
-            chain.doFilter(request, response);
-        } else if (status == HttpServletResponse.SC_UNAUTHORIZED || status == HttpServletResponse.SC_FORBIDDEN) {
+    private void reject(HttpServletResponse response, int status) throws IOException {
+        if (status == HttpServletResponse.SC_UNAUTHORIZED || status == HttpServletResponse.SC_FORBIDDEN) {
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
         } else {
             response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
