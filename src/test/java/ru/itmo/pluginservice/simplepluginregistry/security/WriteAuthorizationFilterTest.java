@@ -1,0 +1,79 @@
+package ru.itmo.pluginservice.simplepluginregistry.security;
+
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+class WriteAuthorizationFilterTest {
+    private HttpServer server;
+    private WriteAuthorizationFilter filter;
+    private final AtomicInteger status = new AtomicInteger(200);
+
+    @BeforeEach
+    void start() throws Exception {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/session", exchange -> {
+            int code = "Bearer valid".equals(exchange.getRequestHeaders().getFirst("Authorization"))
+                    ? status.get() : 401;
+            exchange.sendResponseHeaders(code, -1);
+            exchange.close();
+        });
+        server.start();
+        filter = new WriteAuthorizationFilter(URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/session"));
+    }
+
+    @AfterEach
+    void stop() {
+        server.stop(0);
+    }
+
+    @Test
+    void readsArePublic() throws Exception {
+        MockFilterChain chain = new MockFilterChain();
+        filter.doFilter(new MockHttpServletRequest("GET", "/v1/plugins"), new MockHttpServletResponse(), chain);
+        assertNotNull(chain.getRequest());
+    }
+
+    @Test
+    void writesRequireAValidSession() throws Exception {
+        for (String token : new String[]{"", "Bearer invalid"}) {
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/plugins");
+            request.addHeader("Authorization", token);
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            MockFilterChain chain = new MockFilterChain();
+            filter.doFilter(request, response, chain);
+            assertEquals(401, response.getStatus());
+            assertNull(chain.getRequest());
+        }
+
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/plugins");
+        request.addHeader("Authorization", "Bearer valid");
+        MockFilterChain chain = new MockFilterChain();
+        filter.doFilter(request, new MockHttpServletResponse(), chain);
+        assertNotNull(chain.getRequest());
+    }
+
+    @Test
+    void authenticationFailureDoesNotPermitWrites() throws Exception {
+        status.set(503);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/plugins");
+        request.addHeader("Authorization", "Bearer valid");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+        filter.doFilter(request, response, chain);
+        assertEquals(503, response.getStatus());
+        assertNull(chain.getRequest());
+    }
+}

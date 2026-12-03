@@ -8,6 +8,7 @@ interface FormErrors {
   name?: string;
   description?: string;
   submit?: string;
+  loginRequired?: boolean;
 }
 
 export function CreatePluginPage() {
@@ -65,7 +66,7 @@ export function CreatePluginPage() {
           : error instanceof Error
             ? error.message
             : "Не удалось создать плагин.";
-      setErrors({ submit: message });
+      setErrors({ submit: message, loginRequired: error instanceof ApiError && error.status === 401 });
     } finally {
       setSubmitting(false);
     }
@@ -173,6 +174,7 @@ export function CreatePluginPage() {
           {errors.submit ? (
             <div className="inline-alert" role="alert">
               {errors.submit}
+              {errors.loginRequired && <> <a href="/meet/login" target="_blank" rel="noreferrer">Войти</a></>}
             </div>
           ) : null}
 

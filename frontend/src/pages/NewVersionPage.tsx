@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
+  ApiError,
   createPluginVersion,
   getManifestSchema,
   getManifestSchemaVersions,
@@ -56,6 +57,7 @@ interface FormErrors {
   version?: string;
   manifest?: string;
   submit?: string;
+  loginRequired?: boolean;
 }
 
 export function NewVersionPage() {
@@ -163,7 +165,7 @@ export function NewVersionPage() {
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : "Не удалось опубликовать версию.";
-      setErrors({ submit: message });
+      setErrors({ submit: message, loginRequired: error instanceof ApiError && error.status === 401 });
     } finally {
       setSubmitting(false);
     }
@@ -226,7 +228,12 @@ export function NewVersionPage() {
             </p>
           </div>
 
-          {errors.submit ? <div className="inline-alert">{errors.submit}</div> : null}
+          {errors.submit ? (
+            <div className="inline-alert">
+              {errors.submit}
+              {errors.loginRequired && <> <a href="/meet/login" target="_blank" rel="noreferrer">Войти</a></>}
+            </div>
+          ) : null}
 
           <div className="form-actions">
             <Link className="button secondary" to={`/plugins/${encodeURIComponent(pluginId)}/versions`}>
