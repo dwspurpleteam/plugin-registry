@@ -26,7 +26,6 @@ export function AppLayout() {
           <div>
             <span className="eyebrow">ITMO · Plugin platform</span>
           </div>
-          <div className="environment-badge">Development</div>
         </div>
       </header>
       <main className="content">

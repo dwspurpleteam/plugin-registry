@@ -9,6 +9,23 @@ permissions:
   packages: write
 
 jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+        working-directory: frontend
+
+      - run: npm run build
+        working-directory: frontend
+
   backend:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -35,7 +52,7 @@ jobs:
 
   image:
     if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev')
-    needs: backend
+    needs: [backend, frontend]
     uses: dwspurpleteam/.github/.github/workflows/image.yml@main
     with:
       service: pluginregistry
