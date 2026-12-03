@@ -71,7 +71,7 @@ class PluginRegistryControllerTest {
                 .standaloneSetup(new PluginRegistryController(registryService, userDirectory))
                 .setControllerAdvice(new ApiExceptionHandler())
                 .defaultRequest(get("/").header("Authorization", "Bearer admin")
-                        .requestAttr("registryUser", new AuthenticatedUser("admin", "admin")))
+                        .requestAttr("registryUser", new AuthenticatedUser("admin", "admin", 123L)))
                 .build();
     }
 
@@ -79,6 +79,7 @@ class PluginRegistryControllerTest {
     void adminCanAssignExistingPluginOwner() throws Exception {
         PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", null);
         when(pluginRepository.findByIdForUpdate("plugin-1")).thenReturn(Optional.of(plugin));
+        when(userDirectory.requireUser("alice", "Bearer admin")).thenReturn(123L);
         mockMvc.perform(put("/v1/plugins/plugin-1/owner")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"userId\":\"alice\"}"))

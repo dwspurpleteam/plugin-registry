@@ -53,7 +53,7 @@ public class PluginRegistryService {
         }
 
         PluginEntity plugin = pluginRepository.save(
-                new PluginEntity(request.id(), request.name(), request.description(), user.userId())
+                new PluginEntity(request.id(), request.name(), request.description(), user.userId(), user.registrationDate())
         );
         return toPluginResponse(plugin);
     }
@@ -65,7 +65,8 @@ public class PluginRegistryService {
             AuthenticatedUser user
     ) {
         PluginEntity plugin = findPluginForUpdate(pluginId);
-        if (!user.isAdmin() && !user.userId().equals(plugin.getOwnerId())) {
+        if (!user.isAdmin() && (!user.userId().equals(plugin.getOwnerId())
+                || !java.util.Objects.equals(user.registrationDate(), plugin.getOwnerRegistrationDate()))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the plugin author can publish versions");
         }
         manifestValidator.validate(request.manifest());
@@ -97,12 +98,12 @@ public class PluginRegistryService {
     }
 
     @Transactional
-    public void updateOwner(String pluginId, String userId, AuthenticatedUser user) {
+    public void updateOwner(String pluginId, String userId, long registrationDate, AuthenticatedUser user) {
         if (!user.isAdmin()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an administrator can assign plugin owners");
         }
         PluginEntity plugin = findPluginForUpdate(pluginId);
-        plugin.setOwnerId(userId);
+        plugin.setOwner(userId, registrationDate);
         pluginRepository.save(plugin);
     }
 
