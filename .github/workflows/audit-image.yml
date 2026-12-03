@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 62f0b9573112b98d99680115b67265b1d4d60a77
+          ref: 949a130e5be5bfb9a6edc9236d81a45aaaa5657f
 
       - uses: actions/setup-java@v5
         with:
