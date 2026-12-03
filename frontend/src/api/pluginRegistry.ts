@@ -11,44 +11,6 @@ import type {
 } from "./types";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
-let refreshInProgress: Promise<string | null> | undefined;
-
-function readToken(name: "accessToken" | "refreshToken"): string | null {
-  try {
-    const raw = localStorage.getItem(`ovMeet-${name}`);
-    if (!raw) return null;
-    const value: unknown = JSON.parse(raw);
-    if (typeof value !== "object" || !value || !("item" in value)) return null;
-    return typeof value.item === "string" ? value.item : null;
-  } catch {
-    return null;
-  }
-}
-
-async function refreshAccessToken(): Promise<string | null> {
-  const refreshToken = readToken("refreshToken");
-  if (!refreshToken) return null;
-
-  const response = await fetch("/meet/internal-api/v1/auth/refresh", {
-    method: "POST",
-    headers: { "x-refresh-token": `Bearer ${refreshToken}` },
-  });
-  if (!response.ok) return null;
-  const result: { accessToken?: unknown; refreshToken?: unknown } = await response.json();
-  if (typeof result.accessToken !== "string" || readToken("refreshToken") !== refreshToken) return null;
-  localStorage.setItem("ovMeet-accessToken", JSON.stringify({ item: result.accessToken }));
-  if (typeof result.refreshToken === "string") {
-    localStorage.setItem("ovMeet-refreshToken", JSON.stringify({ item: result.refreshToken }));
-  }
-  return result.accessToken;
-}
-
-function refreshToken(): Promise<string | null> {
-  if (!refreshInProgress) {
-    refreshInProgress = refreshAccessToken().finally(() => { refreshInProgress = undefined; });
-  }
-  return refreshInProgress;
-}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -61,28 +23,15 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const write = options?.method === "POST";
-  const send = (token: string | null) => fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
       Accept: "application/json",
       ...options?.headers,
-      ...(write && token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });
-  let response = await send(write ? readToken("accessToken") : null);
-  if (write && response.status === 401) {
-    const token = await refreshToken();
-    if (token) response = await send(token);
-  }
 
   if (!response.ok) {
-    if (write && response.status === 401) {
-      throw new ApiError("Войдите в meet, чтобы публиковать плагины", 401);
-    }
-    if (write && response.status === 403) {
-      throw new ApiError("Публиковать версии может автор плагина или администратор", 403);
-    }
     let problem: ProblemDetail | undefined;
     try {
       problem = (await response.json()) as ProblemDetail;

@@ -4,9 +4,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
-import ru.itmo.pluginservice.simplepluginregistry.security.AuthenticatedUser;
 import org.springframework.transaction.annotation.Transactional;
 import ru.itmo.pluginservice.simplepluginregistry.dto.CreatePluginRequest;
 import ru.itmo.pluginservice.simplepluginregistry.dto.CreatePluginVersionRequest;
@@ -47,13 +44,13 @@ public class PluginRegistryService {
     }
 
     @Transactional
-    public PluginResponse createPlugin(CreatePluginRequest request, AuthenticatedUser user) {
+    public PluginResponse createPlugin(CreatePluginRequest request) {
         if (pluginRepository.existsById(request.id())) {
             throw new ResourceConflictException("Plugin '%s' already exists".formatted(request.id()));
         }
 
         PluginEntity plugin = pluginRepository.save(
-                new PluginEntity(request.id(), request.name(), request.description(), user.userId(), user.registrationDate())
+                new PluginEntity(request.id(), request.name(), request.description())
         );
         return toPluginResponse(plugin);
     }
@@ -61,14 +58,9 @@ public class PluginRegistryService {
     @Transactional
     public PluginVersionResponse createVersion(
             String pluginId,
-            CreatePluginVersionRequest request,
-            AuthenticatedUser user
+            CreatePluginVersionRequest request
     ) {
-        PluginEntity plugin = findPluginForUpdate(pluginId);
-        if (!user.isAdmin() && (!user.userId().equals(plugin.getOwnerId())
-                || !java.util.Objects.equals(user.registrationDate(), plugin.getOwnerRegistrationDate()))) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the plugin author can publish versions");
-        }
+        PluginEntity plugin = findPlugin(pluginId);
         manifestValidator.validate(request.manifest());
         if (!pluginId.equals(request.pluginId())) {
             throw new ManifestValidationException(List.of(
@@ -95,16 +87,6 @@ public class PluginRegistryService {
                 optionalText(manifest, "/frontend/sdk-version"),
                 optionalText(manifest, "/backend/sdk-version")
         );
-    }
-
-    @Transactional
-    public void updateOwner(String pluginId, String userId, long registrationDate, AuthenticatedUser user) {
-        if (!user.isAdmin()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an administrator can assign plugin owners");
-        }
-        PluginEntity plugin = findPluginForUpdate(pluginId);
-        plugin.setOwner(userId, registrationDate);
-        pluginRepository.save(plugin);
     }
 
     public PagedResponse<PluginResponse> getPlugins(int page, int limit) {
@@ -140,11 +122,6 @@ public class PluginRegistryService {
 
     private PluginEntity findPlugin(String pluginId) {
         return pluginRepository.findById(pluginId)
-                .orElseThrow(() -> new ResourceNotFoundException("Plugin '%s' was not found".formatted(pluginId)));
-    }
-
-    private PluginEntity findPluginForUpdate(String pluginId) {
-        return pluginRepository.findByIdForUpdate(pluginId)
                 .orElseThrow(() -> new ResourceNotFoundException("Plugin '%s' was not found".formatted(pluginId)));
     }
 
