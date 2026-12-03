@@ -1,0 +1,1 @@
+ALTER TABLE plugins ADD COLUMN owner_id VARCHAR(255);

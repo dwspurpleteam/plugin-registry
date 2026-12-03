@@ -10,6 +10,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import ru.itmo.pluginservice.simplepluginregistry.security.AuthenticatedUser;
+import ru.itmo.pluginservice.simplepluginregistry.security.MeetUserDirectory;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -37,6 +39,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -50,6 +53,9 @@ class PluginRegistryControllerTest {
     @Mock
     private PluginVersionRepository versionRepository;
 
+    @Mock
+    private MeetUserDirectory userDirectory;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
     private MockMvc mockMvc;
 
@@ -62,9 +68,30 @@ class PluginRegistryControllerTest {
                 new PluginManifestValidator(new ManifestSchemaRegistry(objectMapper))
         );
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new PluginRegistryController(registryService))
+                .standaloneSetup(new PluginRegistryController(registryService, userDirectory))
                 .setControllerAdvice(new ApiExceptionHandler())
+                .defaultRequest(get("/").header("Authorization", "Bearer admin")
+                        .requestAttr("registryUser", new AuthenticatedUser("admin", "admin")))
                 .build();
+    }
+
+    @Test
+    void adminCanAssignExistingPluginOwner() throws Exception {
+        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", null);
+        when(pluginRepository.findByIdForUpdate("plugin-1")).thenReturn(Optional.of(plugin));
+        mockMvc.perform(put("/v1/plugins/plugin-1/owner")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":\"alice\"}"))
+                .andExpect(status().isNoContent());
+        assertThat(plugin.getOwnerId()).isEqualTo("alice");
+    }
+
+    @Test
+    void ownerAssignmentRejectsInvalidUserId() throws Exception {
+        mockMvc.perform(put("/v1/plugins/plugin-1/owner")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":\"Bad User\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -381,7 +408,7 @@ class PluginRegistryControllerTest {
     private ResultActions publish(ObjectNode manifest) throws Exception {
         String name = manifest.path("name").asString();
         JsonNode description = manifest.get("description");
-        when(pluginRepository.findById("plugin-1"))
+        when(pluginRepository.findByIdForUpdate("plugin-1"))
                 .thenReturn(Optional.of(new PluginEntity("plugin-1", name,
                         description != null && description.isString() ? description.asString() : null)));
         return mockMvc.perform(post("/v1/plugins/plugin-1/versions")
