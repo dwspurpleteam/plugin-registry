@@ -26,14 +26,18 @@ class WriteAuthorizationFilterTest {
     @BeforeEach
     void start() throws Exception {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/session", exchange -> {
-            int code = "Bearer valid".equals(exchange.getRequestHeaders().getFirst("Authorization"))
+        com.sun.net.httpserver.HttpHandler handler = exchange -> {
+            String authorization = exchange.getRequestHeaders().getFirst("Authorization");
+            int code = ("Bearer valid".equals(authorization)
+                    || ("Bearer temporary".equals(authorization) && exchange.getRequestURI().getPath().endsWith("/me")))
                     ? status.get() : 401;
             byte[] responseBody = code == 200 ? body.get().getBytes() : new byte[0];
             exchange.sendResponseHeaders(code, responseBody.length == 0 ? -1 : responseBody.length);
             if (responseBody.length > 0) exchange.getResponseBody().write(responseBody);
             exchange.close();
-        });
+        };
+        server.createContext("/session", handler);
+        server.createContext("/meet/internal-api/v1/users/me", handler);
         server.start();
         filter = new WriteAuthorizationFilter(URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/session"));
     }
@@ -52,7 +56,7 @@ class WriteAuthorizationFilterTest {
 
     @Test
     void writesRequireAValidSession() throws Exception {
-        for (String token : new String[]{"", "Bearer invalid"}) {
+        for (String token : new String[]{"", "Bearer invalid", "Bearer temporary"}) {
             MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/plugins");
             request.addHeader("Authorization", token);
             MockHttpServletResponse response = new MockHttpServletResponse();

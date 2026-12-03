@@ -20,7 +20,7 @@ public class MeetUserDirectory {
     private final URI sessionUri;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public MeetUserDirectory(@Value("${registry.auth-url:http://meet:6080/meet/internal-api/v1/users/me}") URI sessionUri) {
+    public MeetUserDirectory(@Value("${registry.auth-url:http://meet:6080/meet/api/v1/rooms?maxItems=1}") URI sessionUri) {
         this.sessionUri = sessionUri;
     }
 
