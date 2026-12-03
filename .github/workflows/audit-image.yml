@@ -2,7 +2,7 @@ name: audit-image
 
 on:
   push:
-    branches: [audit/build-registry-owner]
+    branches: [audit/build-registry-owner-v2]
 
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 3c15b43b4aa0c58b6e47fe694d7dd0e6c394524f
+          ref: 68ef931346994ca7e1257228e166caacfdf91daf
 
       - uses: actions/setup-java@v5
         with:
