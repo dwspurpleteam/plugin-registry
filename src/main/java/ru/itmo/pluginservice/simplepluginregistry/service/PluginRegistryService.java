@@ -50,7 +50,7 @@ public class PluginRegistryService {
         }
 
         PluginEntity plugin = pluginRepository.save(
-                new PluginEntity(request.id(), request.name(), request.description())
+                new PluginEntity(request.id(), request.name(), request.description(), request.imageUrl())
         );
         return toPluginResponse(plugin);
     }
@@ -133,7 +133,7 @@ public class PluginRegistryService {
     }
 
     private PluginResponse toPluginResponse(PluginEntity plugin) {
-        return new PluginResponse(plugin.getId(), plugin.getName(), plugin.getDescription());
+        return new PluginResponse(plugin.getId(), plugin.getName(), plugin.getDescription(), plugin.getImageUrl());
     }
 
     private PluginVersionResponse toVersionResponse(PluginVersionEntity version, PluginEntity plugin) {
