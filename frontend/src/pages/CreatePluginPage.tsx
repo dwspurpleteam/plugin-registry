@@ -2,8 +2,10 @@ import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ApiError, createPlugin } from "../api/pluginRegistry";
 import { PageHeader } from "../components/PageHeader";
+import { PluginCover, validCoverUrl } from "../components/PluginCover";
 
 interface FormErrors {
+  imageUrl?: string;
   id?: string;
   name?: string;
   description?: string;
@@ -14,6 +16,7 @@ export function CreatePluginPage() {
   const navigate = useNavigate();
   const [id, setId] = useState("");
   const [name, setName] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
   const [description, setDescription] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -38,6 +41,10 @@ export function CreatePluginPage() {
       nextErrors.name = "Название не должно быть длиннее 255 символов.";
     }
 
+    if (imageUrl.trim() && !validCoverUrl(imageUrl.trim())) {
+      nextErrors.imageUrl = "Укажите адрес картинки по HTTPS без логина и пароля";
+    }
+
     if (normalizedDescription.length > 10_000) {
       nextErrors.description = "Описание не должно быть длиннее 10 000 символов.";
     }
@@ -53,6 +60,7 @@ export function CreatePluginPage() {
     try {
       const plugin = await createPlugin({
         id: normalizedId,
+        imageUrl: imageUrl.trim() || null,
         name: normalizedName,
         description: normalizedDescription || null,
       });
@@ -168,6 +176,27 @@ export function CreatePluginPage() {
                 {errors.description}
               </span>
             ) : null}
+          </div>
+
+          <div className="field-group">
+            <label htmlFor="plugin-image">Обложка</label>
+            <input
+              id="plugin-image"
+              type="url"
+              placeholder="https://example.com/cover.png"
+              maxLength={2048}
+              value={imageUrl}
+              onChange={(event) => {
+                setImageUrl(event.target.value);
+                setErrors((current) => ({ ...current, imageUrl: undefined }));
+              }}
+              aria-invalid={Boolean(errors.imageUrl)}
+              aria-describedby="cover-hint"
+            />
+            <small id="cover-hint" className={errors.imageUrl ? "field-error" : undefined}>
+              {errors.imageUrl || "Вставьте ссылку на картинку или оставьте стандартную обложку"}
+            </small>
+            <PluginCover id={id.trim()} url={imageUrl.trim()} />
           </div>
 
           {errors.submit ? (

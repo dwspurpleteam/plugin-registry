@@ -350,7 +350,7 @@ class PluginRegistryControllerTest {
 
     @Test
     void returnsLegacyPublishedManifestUnchanged() throws Exception {
-        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", null);
+        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", null, null);
         JsonNode legacy = objectMapper.readTree("""
                 {
                   "manifest-version":"0.1",
@@ -383,7 +383,7 @@ class PluginRegistryControllerTest {
         JsonNode description = manifest.get("description");
         when(pluginRepository.findById("plugin-1"))
                 .thenReturn(Optional.of(new PluginEntity("plugin-1", name,
-                        description != null && description.isString() ? description.asString() : null)));
+                        description != null && description.isString() ? description.asString() : null, null)));
         return mockMvc.perform(post("/v1/plugins/plugin-1/versions")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(manifest)));
