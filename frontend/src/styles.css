@@ -284,29 +284,14 @@ a {
   transform: translateY(-3px);
 }
 
-.plugin-cover {
-  display: block;
-  width: 100%;
-  aspect-ratio: 5 / 2;
-  object-fit: cover;
-  border-radius: 12px;
-}
-
-.field-group .plugin-cover {
-  max-width: 320px;
-}
-
-.description-toggle {
-  border: 0;
-  background: none;
-  padding: 6px 0;
-  color: var(--accent-hover);
-  cursor: pointer;
-  font-size: 13px;
+.card-index {
+  align-self: flex-end;
+  color: #b7bdca;
+  font-size: 11px;
+  font-weight: 800;
 }
 
 .plugin-card-body {
-  overflow-wrap: anywhere;
   margin-top: 24px;
 }
 
@@ -328,11 +313,14 @@ a {
 }
 
 .plugin-card p {
+  display: -webkit-box;
+  overflow: hidden;
   margin: 0;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.6;
-  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .card-link {

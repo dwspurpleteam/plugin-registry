@@ -19,7 +19,7 @@ class PluginManifestFactoryTest {
                  "name":"Test plugin","future-field":{"kept":true},"backend":{"events":{
                  "available-event-types":["participant.joined"],"available-event-groups":["participant"]}}}
                 """);
-        JsonNode result = factory.create(new PluginEntity("plugin-1", "Test plugin", null, null),
+        JsonNode result = factory.create(new PluginEntity("plugin-1", "Test plugin", null),
                 new CreatePluginVersionRequest(source));
         assertThat(result).isEqualTo(source).isNotSameAs(source);
         assertThat(result.at("/backend/events/available-event-types").isArray()).isTrue();

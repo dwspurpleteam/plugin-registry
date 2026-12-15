@@ -67,12 +67,12 @@ class PluginRegistryServiceTest {
 
     @Test
     void createsPluginMetadata() {
-        CreatePluginRequest request = new CreatePluginRequest("plugin-1", "Test plugin", "Description", null);
+        CreatePluginRequest request = new CreatePluginRequest("plugin-1", "Test plugin", "Description");
         when(pluginRepository.save(any(PluginEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         PluginResponse response = service.createPlugin(request);
 
-        assertThat(response).isEqualTo(new PluginResponse("plugin-1", "Test plugin", "Description", null));
+        assertThat(response).isEqualTo(new PluginResponse("plugin-1", "Test plugin", "Description"));
         verify(pluginRepository).save(any(PluginEntity.class));
     }
 
@@ -81,7 +81,7 @@ class PluginRegistryServiceTest {
         when(pluginRepository.existsById("plugin-1")).thenReturn(true);
 
         assertThatThrownBy(() -> service.createPlugin(
-                new CreatePluginRequest("plugin-1", "Test plugin", null, null)
+                new CreatePluginRequest("plugin-1", "Test plugin", null)
         ))
                 .isInstanceOf(ResourceConflictException.class)
                 .hasMessageContaining("plugin-1");
@@ -89,7 +89,7 @@ class PluginRegistryServiceTest {
 
     @Test
     void validatesSubmittedManifestAndSavesItWithoutTransformation() throws Exception {
-        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", "Description", null);
+        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", "Description");
         CreatePluginVersionRequest request = createVersionRequest();
         JsonNode submitted = request.manifest();
         JsonNode manifest = submitted;
@@ -109,7 +109,7 @@ class PluginRegistryServiceTest {
 
     @Test
     void rejectsPluginIdThatDoesNotMatchPublicationPath() throws Exception {
-        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", null, null);
+        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", null);
         CreatePluginVersionRequest request = request(objectMapper.readTree("""
                 {
                   "manifest-version":"1.1",
@@ -134,7 +134,7 @@ class PluginRegistryServiceTest {
 
     @Test
     void rejectsDuplicatePluginVersion() throws Exception {
-        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", null, null);
+        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", null);
         CreatePluginVersionRequest request = createVersionRequest();
         when(pluginRepository.findById("plugin-1")).thenReturn(Optional.of(plugin));
         when(versionRepository.existsById(new PluginVersionId("plugin-1", "1.0.0"))).thenReturn(true);
@@ -147,7 +147,7 @@ class PluginRegistryServiceTest {
 
     @Test
     void returnsOneBasedPluginPage() {
-        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", "Description", null);
+        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", "Description");
         when(pluginRepository.findAll(any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(plugin), PageRequest.of(0, 20), 1));
 
@@ -157,13 +157,13 @@ class PluginRegistryServiceTest {
         assertThat(response.limit()).isEqualTo(20);
         assertThat(response.totalItems()).isEqualTo(1);
         assertThat(response.items()).containsExactly(
-                new PluginResponse("plugin-1", "Test plugin", "Description", null)
+                new PluginResponse("plugin-1", "Test plugin", "Description")
         );
     }
 
     @Test
     void returnsPreviouslyPublishedLegacyManifestWithoutConversion() throws Exception {
-        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", "Description", null);
+        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", "Description");
         JsonNode legacyManifest = objectMapper.readTree("""
                 {
                   "manifest-version":"0.1",
@@ -182,7 +182,7 @@ class PluginRegistryServiceTest {
 
     @Test
     void returnsNullSdkMetadataWhenGeneratedColumnsAreNull() throws Exception {
-        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", null, null);
+        PluginEntity plugin = new PluginEntity("plugin-1", "Test plugin", null);
         JsonNode manifestWithoutSdk = objectMapper.readTree("""
                 {
                   "manifest-version":"1.1",
