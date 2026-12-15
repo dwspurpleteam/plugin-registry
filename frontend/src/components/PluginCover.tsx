@@ -11,6 +11,15 @@ export function validCoverUrl(value: string) {
 
 export function PluginCover({ id, url }: { id: string; url?: string | null }) {
   const [failed, setFailed] = useState<string>();
+  const archive = "/assets/attendance-archive.png";
+  if (id === "attendance" && !url && failed !== archive) {
+    return (
+      <a className="attendance-preview" href={archive} target="_blank" rel="noopener noreferrer"
+        aria-label="Открыть скриншот архива посещаемости в новой вкладке">
+        <img className="plugin-cover" alt="" src={archive} onError={() => setFailed(archive)} />
+      </a>
+    );
+  }
   if (url && url !== failed && validCoverUrl(url)) {
     return (
       <img className="plugin-cover" alt="" src={url} loading="lazy"

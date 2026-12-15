@@ -292,6 +292,12 @@ a {
   border-radius: 12px;
 }
 
+.attendance-preview .plugin-cover {
+  aspect-ratio: 10 / 7;
+  border: 1px solid var(--line);
+  cursor: zoom-in;
+}
+
 .field-group .plugin-cover {
   max-width: 320px;
 }
