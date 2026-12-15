@@ -1,4 +1,5 @@
 export interface Plugin {
+  imageUrl?: string | null;
   id: string;
   name: string;
   description: string | null;
@@ -24,6 +25,7 @@ export interface PagedResponse<T> {
 export type PluginManifest = Record<string, unknown>;
 
 export interface CreatePluginRequest {
+  imageUrl?: string | null;
   id: string;
   name: string;
   description: string | null;
