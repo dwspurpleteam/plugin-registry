@@ -1,0 +1,1 @@
+ALTER TABLE plugins ADD COLUMN image_url VARCHAR(2048);

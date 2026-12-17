@@ -19,13 +19,21 @@ public class PluginEntity {
     @Column(name = "description")
     private String description;
 
+    @Column(name = "image_url", length = 2048)
+    private String imageUrl;
+
     protected PluginEntity() {
     }
 
-    public PluginEntity(String id, String name, String description) {
+    public PluginEntity(String id, String name, String description, String imageUrl) {
         this.id = id;
         this.name = name;
         this.description = description;
+        this.imageUrl = imageUrl;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
     }
 
     public String getId() {
